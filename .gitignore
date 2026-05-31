@@ -1,0 +1,47 @@
+# ── Python ──────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ── 虚拟环境 ────────────────────────
+venv/
+.venv/
+env/
+.env
+
+# ── IDE ─────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ── 数据 & 模型 (大文件不提交) ────
+data/genres/
+data/features/
+data/*.json
+data/*.parquet
+models/checkpoints/*.pt
+models/checkpoints/*.pth
+
+# 保留目录结构
+!data/.gitkeep
+!models/checkpoints/.gitkeep
+
+# ── MLflow ──────────────────────────
+mlruns/
+
+# ── OS ──────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Jupyter ─────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── 环境变量 ────────────────────────
+.env.local
+.env.*.local
