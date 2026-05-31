@@ -38,7 +38,7 @@ import warnings
 warnings.filterwarnings("ignore")
 
 
-# ── 训练工具函数 ────────────────────────────────────
+# -- 训练工具函数 ------------------------------------
 
 class EarlyStopping:
     """早停机制：监控验证损失，patience 轮不降则停止"""
@@ -106,14 +106,14 @@ def evaluate(model, loader, loss_fn, device):
     return total_loss / total, correct / total, all_preds, all_labels
 
 
-# ── 主训练流程 ──────────────────────────────────────
+# -- 主训练流程 --------------------------------------
 
 def main(args):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"[INFO] Device: {device}")
     print(f"[INFO] Data source: {args.source}")
 
-    # ── 1. 数据加载 ─────────────────────────────────
+    # -- 1. 数据加载 ---------------------------------
     if args.source == "parquet":
         train_ds = MelSpectrogramDataset(split="train")
         val_ds = MelSpectrogramDataset(split="val")
@@ -137,7 +137,7 @@ def main(args):
 
     print(f"[INFO] Train: {len(train_ds)} | Val: {len(val_ds)} | Test: {len(test_ds)}")
 
-    # ── 2. 模型构建 ─────────────────────────────────
+    # -- 2. 模型构建 ---------------------------------
     model = get_model(args.model, num_classes=NUM_CLASSES, dropout=args.dropout)
     model = model.to(device)
     n_params = sum(p.numel() for p in model.parameters())
@@ -150,7 +150,7 @@ def main(args):
     )
     early_stopping = EarlyStopping(patience=args.early_stop_patience)
 
-    # ── 3. MLflow 追踪 ────────────────────────────
+    # -- 3. MLflow 追踪 ----------------------------
     mlflow.set_experiment(EXPERIMENT_NAME)
     mlflow.start_run(run_name=f"cnn-music-{args.model}-{time.strftime('%m%d-%H%M')}")
 
@@ -165,7 +165,7 @@ def main(args):
         "n_params": n_params,
     })
 
-    # ── 4. 训练循环 ─────────────────────────────────
+    # -- 4. 训练循环 ---------------------------------
     best_val_acc = 0.0
     history = {"train_loss": [], "train_acc": [], "val_loss": [], "val_acc": []}
 
@@ -214,9 +214,10 @@ def main(args):
                     "genres": GENRES,
                     "n_mels": N_MELS,
                     "spec_size": (SPEC_HEIGHT, SPEC_WIDTH),
+                    "embedding_dim": EMBEDDING_DIM,
                 },
             }, checkpoint_path)
-            print(f"  ✓ Best model saved (val_acc={val_acc:.4f})")
+            print(f"  [OK] Best model saved (val_acc={val_acc:.4f})")
 
         if early_stopping.early_stop:
             print(f"\n[INFO] Early stopping triggered at epoch {epoch + 1}")
@@ -224,7 +225,7 @@ def main(args):
 
     print("=" * 60)
 
-    # ── 5. 测试集评估 ─────────────────────────────
+    # -- 5. 测试集评估 -----------------------------
     print("\n[INFO] Loading best checkpoint for test evaluation...")
     checkpoint = torch.load(checkpoint_path, map_location=device)
     model.load_state_dict(checkpoint["model_state_dict"])
@@ -237,19 +238,19 @@ def main(args):
     )
     cm = confusion_matrix(test_labels, test_preds)
 
-    print(f"\n{'─' * 50}")
+    print(f"\n{'-' * 50}")
     print(f"  Test Results")
-    print(f"{'─' * 50}")
+    print(f"{'-' * 50}")
     print(f"  Loss:      {test_loss:.4f}")
     print(f"  Accuracy:  {test_acc:.4f}")
     print(f"  Precision: {precision:.4f} (weighted)")
     print(f"  Recall:    {recall:.4f} (weighted)")
     print(f"  F1-score:  {f1:.4f} (weighted)")
-    print(f"{'─' * 50}")
+    print(f"{'-' * 50}")
     print(f"\nClassification Report:\n")
     print(classification_report(test_labels, test_preds, target_names=GENRES, zero_division=0))
 
-    # ── 6. MLflow 最终记录 ──────────────────────────
+    # -- 6. MLflow 最终记录 --------------------------
     mlflow.log_metrics({
         "test_accuracy": test_acc,
         "test_precision": precision,

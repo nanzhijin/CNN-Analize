@@ -164,8 +164,12 @@ class OnlineMelDataset(Dataset):
                 continue
             label = GENRES.index(genre)
             for f in sorted(genre_dir.glob("*.wav")):
+                if f.name.startswith("._"):
+                    continue
                 self.records.append((str(f), label))
             for f in sorted(genre_dir.glob("*.mp3")):
+                if f.name.startswith("._"):
+                    continue
                 self.records.append((str(f), label))
 
         # 分层划分

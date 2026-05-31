@@ -45,10 +45,13 @@ def extract_mel_spectrogram(file_path: str) -> np.ndarray:
         spectrogram: shape (N_MELS, SPEC_WIDTH), float32
     """
     import librosa
+    import soundfile as sf
 
     try:
-        # 加载音频，强制重采样到目标采样率
-        y, sr = librosa.load(file_path, sr=SAMPLE_RATE, duration=30.0)
+        # 使用 soundfile 加载音频 (Windows 上 audioread 可能缺少 ffmpeg)
+        y, _sr = sf.read(file_path)
+        if _sr != SAMPLE_RATE:
+            y = librosa.resample(y, orig_sr=_sr, target_sr=SAMPLE_RATE)
 
         # 确保音频长度一致 (padding / truncating)
         target_len = SAMPLE_RATE * 30
@@ -120,8 +123,12 @@ def scan_audio_files(raw_dir: str) -> list:
             continue
 
         for audio_file in genre_dir.glob("*.wav"):
+            if audio_file.name.startswith("._"):
+                continue
             records.append((str(audio_file), genre))
         for audio_file in genre_dir.glob("*.mp3"):
+            if audio_file.name.startswith("._"):
+                continue
             records.append((str(audio_file), genre))
 
     print(f"[INFO] Found {len(records)} audio files across {len(set(r[1] for r in records))} genres")

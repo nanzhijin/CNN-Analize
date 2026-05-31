@@ -85,12 +85,12 @@ def print_report(results, genres):
         for j in range(len(genres)):
             val = cm[i][j]
             if val == 0:
-                bar = "·"
+                bar = "."
             elif val == max_val:
-                bar = "█"
+                bar = "X"
             else:
                 ratio = val / max_val
-                bar = "▄" if ratio > 0.5 else "▁"
+                bar = "o" if ratio > 0.5 else "."
             print(f"{val:>7}{bar}", end="")
         print()
 
@@ -125,7 +125,7 @@ def predict_single_audio(audio_path, checkpoint_path, device, genres):
     # Top-3 预测
     top3_idx = np.argsort(probs)[::-1][:3]
     for rank, idx in enumerate(top3_idx, 1):
-        bar = "█" * int(probs[idx] * 30)
+        bar = "=" * int(probs[idx] * 30)
         print(f"  {rank}. {genres[idx]:<15} {probs[idx]:.3f} {bar}")
 
     return genres[top3_idx[0]], probs[top3_idx[0]]
@@ -135,7 +135,7 @@ def main(args):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"[INFO] Device: {device}")
 
-    # ── 单条音频推理模式 ──────────────────────────
+    # -- 单条音频推理模式 --------------------------
     if args.audio:
         checkpoint = args.checkpoint or os.path.join(CHECKPOINT_DIR, "best_model_standard.pt")
         if not os.path.exists(checkpoint):
@@ -143,7 +143,7 @@ def main(args):
         predict_single_audio(args.audio, checkpoint, device, GENRES)
         return
 
-    # ── 批量评估模式 ──────────────────────────────
+    # -- 批量评估模式 ------------------------------
     checkpoint_path = args.checkpoint or os.path.join(CHECKPOINT_DIR, "best_model_standard.pt")
     if not os.path.exists(checkpoint_path):
         raise FileNotFoundError(

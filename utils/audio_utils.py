@@ -34,8 +34,13 @@ def extract_mel_spectrogram(
         mel_spec: shape (1, n_mels, spec_width), float32
     """
     import librosa
+    import soundfile as sf
 
-    y, sr = librosa.load(audio_path, sr=sr, duration=duration)
+    # 使用 soundfile 加载音频 (Windows 上 audioread 可能缺少 ffmpeg)
+    y, _sr = sf.read(audio_path)
+    if _sr != sr:
+        import librosa as _librosa
+        y = _librosa.resample(y, orig_sr=_sr, target_sr=sr)
 
     # 补齐/截断
     target_len = int(sr * duration)

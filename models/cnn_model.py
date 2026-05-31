@@ -72,6 +72,31 @@ class MelSpectrogramCNN(nn.Module):
                 nn.init.normal_(m.weight, 0, 0.01)
                 nn.init.constant_(m.bias, 0)
 
+    @property
+    def embedding_dim(self) -> int:
+        return 128
+
+    def extract_embedding(self, x: torch.Tensor) -> torch.Tensor:
+        """
+        提取音频内容嵌入向量（用于召回/相似检索）。
+
+        在分类头的最后一层之前截断，返回 128 维音频指纹。
+
+        Args:
+            x: (batch, 1, height, width) 梅尔频谱图张量
+        Returns:
+            embedding: (batch, 128) 音频内容嵌入向量
+        """
+        x = self.conv_block1(x)     # (B, 16, H/2, W/2)
+        x = self.conv_block2(x)     # (B, 32, H/4, W/4)
+        x = self.conv_block3(x)     # (B, 64, H/8, W/8)
+        x = self.conv_block4(x)     # (B, 128, H/16, W/16)
+        x = self.adaptive_pool(x)   # (B, 128, 4, 4)
+        # 执行分类头除最后一层外的所有层
+        for layer in list(self.classifier.children())[:-1]:
+            x = layer(x)
+        return x                     # (B, 128)
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """
         Args:
@@ -79,13 +104,8 @@ class MelSpectrogramCNN(nn.Module):
         Returns:
             logits: (batch, num_classes)
         """
-        x = self.conv_block1(x)     # (B, 16, H/2, W/2)
-        x = self.conv_block2(x)     # (B, 32, H/4, W/4)
-        x = self.conv_block3(x)     # (B, 64, H/8, W/8)
-        x = self.conv_block4(x)     # (B, 128, H/16, W/16)
-        x = self.adaptive_pool(x)   # (B, 128, 4, 4)
-        x = self.classifier(x)      # (B, num_classes)
-        return x
+        x = self.extract_embedding(x)
+        return self.classifier[-1](x)   # 最后一层 Linear(128, num_classes)
 
 
 class LightweightMelCNN(nn.Module):
@@ -118,8 +138,22 @@ class LightweightMelCNN(nn.Module):
             nn.Linear(128, num_classes),
         )
 
+    @property
+    def embedding_dim(self) -> int:
+        return 128
+
+    def extract_embedding(self, x: torch.Tensor) -> torch.Tensor:
+        """
+        提取音频内容嵌入向量（用于召回/相似检索）。
+        返回 128 维音频指纹。
+        """
+        x = self.features(x)
+        for layer in list(self.classifier.children())[:-1]:
+            x = layer(x)
+        return x                     # (B, 128)
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.classifier(self.features(x))
+        return self.classifier[-1](self.extract_embedding(x))
 
 
 def get_model(model_name: str = "standard", **kwargs) -> nn.Module:

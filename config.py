@@ -49,3 +49,27 @@ SPARK_PARTITIONS = 4                                       # 本地模式分区�
 
 # ── MLflow 参数 ───────────────────────────────────────
 EXPERIMENT_NAME = "cnn-music-genre-classification"
+
+# ── 嵌入 / Recall 参数 ───────────────────────────────
+EMBEDDING_DIM = 128                           # CNN 音频嵌入维度
+TEXT_EMBEDDING_DIM = 384                      # NLP 文本嵌入维度 (MiniLM-L6)
+JOINT_EMBEDDING_DIM = 512                     # concat[audio|text]
+
+# 召回评估 K 值
+RECALL_K_VALUES = [1, 3, 5, 10]
+
+# NLP 模型
+NLP_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+
+# 文本数据
+GENRE_DESC_PATH = os.path.join(DATA_DIR, "genre_descriptions.json")
+
+# FAISS 索引路径
+AUDIO_INDEX_PATH = os.path.join(FEATURE_DIR, "audio_faiss.index")
+TEXT_INDEX_PATH = os.path.join(FEATURE_DIR, "text_faiss.index")
+JOINT_INDEX_PATH = os.path.join(FEATURE_DIR, "joint_faiss.index")
+
+# 嵌入批量输出
+EMBEDDING_OUTPUT_PATH = os.path.join(FEATURE_DIR, "embeddings.npy")
+EMBEDDING_LABELS_PATH = os.path.join(FEATURE_DIR, "embedding_labels.npy")
+EMBEDDING_METADATA_PATH = os.path.join(FEATURE_DIR, "embedding_metadata.parquet")
